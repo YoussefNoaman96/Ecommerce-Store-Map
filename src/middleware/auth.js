@@ -1,0 +1,31 @@
+const jwt = require('jsonwebtoken');
+const User = require('../models/user.js');
+
+const auth = async(req, res, next) => {
+    try{
+        const authHeader = req.header('Authorization');
+        if(!authHeader){
+            return res.status(401).json({message : 'No token provided'});
+        }
+        
+        const token = authHeader.replace('Bearer ', '');
+        console.log('Token:', token);
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        const user = await User.findOne({_id : decoded.id , 'tokens.token' : token});
+
+        if(!user){
+            return res.status(401).send({ error: 'User not found' });
+        }
+
+        req.user = user;
+        req.token = token;
+        next();
+    }
+    catch(error){
+        res.status(401).json({message : 'Invalid token'});
+    }
+}
+
+module.exports = auth;
